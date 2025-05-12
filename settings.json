@@ -1,0 +1,8 @@
+{
+  "audioFilePath": "./samples/output.m4a",
+  "outputFormat": "json",
+  "openai": {
+    "model": "whisper-1",
+    "language": "en"
+  }
+}

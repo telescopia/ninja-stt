@@ -1,0 +1,25 @@
+{
+  "name": "ninjas-stt",
+  "version": "1.0.0",
+  "description": "Speech-to-Text transcription tool using various API services",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "speech-to-text",
+    "transcription",
+    "openai",
+    "whisper",
+    "audio"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.3.1",
+    "form-data": "^4.0.0",
+    "node-fetch": "^3.3.2"
+  }
+}

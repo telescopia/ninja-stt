@@ -1,0 +1,25 @@
+# Dependency directories
+node_modules/
+
+# Environment variables
+.env
+
+# Logs
+logs/
+*.log
+
+# Output files
+transcripts/
+
+# Audio samples (usually large files)
+samples/*.mp3
+samples/*.wav
+samples/*.flac
+
+# OS specific files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
