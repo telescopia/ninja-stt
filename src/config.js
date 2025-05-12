@@ -3,10 +3,9 @@
 export default {
   // Audio file path to transcribe (update this or override via settings.json)
   audioFilePath: './samples/audio-sample.mp3',
-  
-  // Output settings
+    // Output settings
   outputPath: './transcripts/',
-  outputFormat: 'json', // Options: 'json', 'docx', 'txt'
+  outputFormat: 'json', // Options: 'json', 'docx', 'txt', 'rtf'
   
   // OpenAI API settings
   openai: {

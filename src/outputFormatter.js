@@ -5,6 +5,54 @@ import path from 'path';
 import logger from './logger.js';
 
 /**
+ * Format time in seconds to a readable timestamp (HH:MM:SS)
+ * 
+ * @param {number} timeInSeconds - Time in seconds
+ * @returns {string} - Formatted time string
+ */
+function formatTimestamp(timeInSeconds) {
+  const hours = Math.floor(timeInSeconds / 3600);
+  const minutes = Math.floor((timeInSeconds % 3600) / 60);
+  const seconds = Math.floor(timeInSeconds % 60);
+  
+  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+}
+
+/**
+ * Create a rich text formatted transcript with timestamps from Whisper JSON output
+ * 
+ * @param {Object} data - Whisper API response data
+ * @returns {string} - Formatted transcript with timestamps
+ */
+function createRichTextTranscript(data) {
+  // Check if we have the expected structure
+  if (!data || !data.segments || !Array.isArray(data.segments)) {
+    logger.warn('Invalid data structure for rich text formatting');
+    return data.text || JSON.stringify(data);
+  }
+  
+  const lines = [];
+  
+  // Add header with metadata
+  lines.push('# Transcript');
+  lines.push(`Language: ${data.language || 'Unknown'}`);
+  lines.push(`Duration: ${formatTimestamp(data.duration || 0)}`);
+  lines.push('');
+  lines.push('---');
+  lines.push('');
+  
+  // Process each segment with timestamps
+  data.segments.forEach(segment => {
+    const startTime = formatTimestamp(segment.start);
+    const endTime = formatTimestamp(segment.end);
+    lines.push(`[${startTime} - ${endTime}] ${segment.text.trim()}`);
+    lines.push('');  // Add empty line between segments for readability
+  });
+  
+  return lines.join('\n');
+}
+
+/**
  * Save transcription data to a file in the specified format
  * 
  * @param {Object|string} data - Transcription data from the API
@@ -23,8 +71,7 @@ export async function saveTranscription(data, outputPath, format = 'json', filen
   const baseFilename = filename || `transcript_${new Date().toISOString().replace(/[:.]/g, '-')}`;
   let fullFilename;
   let content;
-  
-  // Handle different output formats
+    // Handle different output formats
   switch (format.toLowerCase()) {
     case 'json':
       fullFilename = `${baseFilename}.json`;
@@ -50,21 +97,44 @@ export async function saveTranscription(data, outputPath, format = 'json', filen
       }
       break;
       
-    case 'docx':
-      // Note: For proper DOCX support, you would need a library like 'docx'
-      // This is a placeholder implementation
-      logger.warn('DOCX format not fully implemented, saving as TXT instead');
+    case 'rtf':
+      // Rich text format with timestamps
       fullFilename = `${baseFilename}.txt`;
       
-      // Extract text similar to txt case
-      if (typeof data === 'string') {
-        content = data;
-      } else if (data.text) {
-        content = data.text;
-      } else if (data.transcript) {
-        content = data.transcript;
-      } else {
-        content = JSON.stringify(data);
+      try {
+        // If the data is a string, try to parse it as JSON
+        const jsonData = typeof data === 'string' ? JSON.parse(data) : data;
+        content = createRichTextTranscript(jsonData);
+        logger.info('Created rich text transcript with timestamps');
+      } catch (error) {
+        logger.error(`Failed to create rich text: ${error.message}`);
+        content = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+      }
+      break;
+      
+    case 'docx':
+      // Note: For proper DOCX support, you would need a library like 'docx'
+      // Implementation has been improved to use the rich text format
+      logger.warn('DOCX format not fully implemented, using rich text format instead');
+      fullFilename = `${baseFilename}.txt`;
+      
+      try {
+        // Try to use the rich text formatter for docx too
+        const jsonData = typeof data === 'string' ? JSON.parse(data) : data;
+        content = createRichTextTranscript(jsonData);
+        logger.info('Created docx-like transcript with timestamps');
+      } catch (error) {
+        logger.error(`Failed to create docx: ${error.message}`);
+        // Fall back to simple text
+        if (typeof data === 'string') {
+          content = data;
+        } else if (data.text) {
+          content = data.text;
+        } else if (data.transcript) {
+          content = data.transcript;
+        } else {
+          content = JSON.stringify(data);
+        }
       }
       break;
       
