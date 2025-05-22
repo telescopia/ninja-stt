@@ -4,7 +4,9 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import { transcribeAudio } from './whisperService.js';
+import { transcribeAudio as transcribeWithWhisper } from './whisperService.js';
+import { transcribeAudio as transcribeWithAnthropic } from './anthropicService.js';
+import { transcribeAudio as transcribeWithSpeechText } from './speechtextService.js';
 import { saveTranscription } from './outputFormatter.js';
 import logger from './logger.js';
 import defaultConfig from './config.js';
@@ -35,6 +37,10 @@ function loadSettings() {
         openai: {
           ...defaultConfig.openai,
           ...(userSettings.openai || {})
+        },
+        speechtext: {
+          ...defaultConfig.speechtext,
+          ...(userSettings.speechtext || {})
         },
         logging: {
           ...defaultConfig.logging,
@@ -68,18 +74,47 @@ async function main() {
     }
     
     logger.info(`Processing audio file: ${audioFilePath}`);
+      // Select API service based on serviceProvider setting
+    const serviceProvider = config.serviceProvider || 'openai';
+    logger.info(`Using ${serviceProvider} as the speech-to-text service provider`);
     
-    // Options for transcription
-    const options = {
-      model: config.openai.model,
-      responseFormat: config.openai.responseFormat,
-      language: config.openai.language,
-      prompt: config.openai.prompt,
-      temperature: config.openai.temperature
-    };
+    let transcription;
     
-    // Transcribe the audio
-    const transcription = await transcribeAudio(audioFilePath, options);
+    if (serviceProvider === 'speechtext') {
+      // Options for SpeechText.AI transcription
+      const options = {
+        language: config.speechtext?.language || 'en',
+        enableSpeakerDiarization: config.speechtext?.enableSpeakerDiarization,
+        enableWordDetails: config.speechtext?.enableWordDetails,
+        enableAutoDetectLanguage: config.speechtext?.enableAutoDetectLanguage
+      };
+      
+      // Transcribe with SpeechText.AI
+      transcription = await transcribeWithSpeechText(audioFilePath, options);
+    } else if (serviceProvider === 'anthropic') {
+      // Options for Anthropic transcription
+      const options = {
+        model: config.anthropic?.model,
+        language: config.anthropic?.language,
+        prompt: config.anthropic?.prompt,
+        maxTokens: config.anthropic?.maxTokens
+      };
+      
+      // Transcribe with Anthropic
+      transcription = await transcribeWithAnthropic(audioFilePath, options);
+    } else {
+      // Default to OpenAI Whisper
+      const options = {
+        model: config.openai.model,
+        responseFormat: config.openai.responseFormat,
+        language: config.openai.language,
+        prompt: config.openai.prompt,
+        temperature: config.openai.temperature
+      };
+      
+      // Transcribe with OpenAI
+      transcription = await transcribeWithWhisper(audioFilePath, options);
+    }
     
     // Generate a base filename from the input file
     const inputFileName = path.basename(audioFilePath, path.extname(audioFilePath));

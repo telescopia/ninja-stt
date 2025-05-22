@@ -40,12 +40,18 @@ function createRichTextTranscript(data) {
   lines.push('');
   lines.push('---');
   lines.push('');
-  
-  // Process each segment with timestamps
+    // Process each segment with timestamps and speaker information if available
   data.segments.forEach(segment => {
     const startTime = formatTimestamp(segment.start);
     const endTime = formatTimestamp(segment.end);
-    lines.push(`[${startTime} - ${endTime}] ${segment.text.trim()}`);
+    
+    // Include speaker information if available (from SpeechText.AI)
+    if (segment.speaker) {
+      lines.push(`[${startTime} - ${endTime}] Speaker ${segment.speaker}: ${segment.text.trim()}`);
+    } else {
+      lines.push(`[${startTime} - ${endTime}] ${segment.text.trim()}`);
+    }
+    
     lines.push('');  // Add empty line between segments for readability
   });
   

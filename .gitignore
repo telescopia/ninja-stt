@@ -11,6 +11,24 @@ logs/
 # Output files
 transcripts/
 
+# Audio samples
+samples/
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.flac
+
+# IDE specific files
+.vscode/
+.idea/
+*.sublime-*
+
+# OS specific files
+.DS_Store
+Thumbs.db
+transcripts/
+
 # Audio samples (usually large files)
 samples/*.mp3
 samples/*.wav
