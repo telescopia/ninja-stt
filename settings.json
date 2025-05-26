@@ -1,12 +1,10 @@
-{
-  "audioFilePath": "./samples/output.m4a",
-  "outputFormat": "docx",
-  "serviceProvider": "openai",
-  "openai": {
-    "model": "whisper-1",
+{  "audioFilePath": "./samples/output.m4a",
+  "outputFormat": "vtt", 
+  "serviceProvider": "openai",  "openai": {
+    "model": "whisper-1", 
     "language": "ru",
-    "responseFormat": "verbose_json"
-  },  "speechtext": {
+    "responseFormat": "vtt"
+  },"speechtext": {
     "language": "ru-RU",
     "enableSpeakerDiarization": true,
     "enableWordDetails": true

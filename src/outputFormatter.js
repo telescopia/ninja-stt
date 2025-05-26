@@ -3,6 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 import logger from './logger.js';
+import autoCombineVtt from './autoVttCombiner.js';
 
 /**
  * Format time in seconds to a readable timestamp (HH:MM:SS)
@@ -16,6 +17,56 @@ function formatTimestamp(timeInSeconds) {
   const seconds = Math.floor(timeInSeconds % 60);
   
   return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+}
+
+/**
+ * Format time in seconds to WebVTT timestamp format (HH:MM:SS.mmm)
+ * 
+ * @param {number} timeInSeconds - Time in seconds
+ * @returns {string} - Formatted VTT timestamp
+ */
+function formatVttTimestamp(timeInSeconds) {
+  const hours = Math.floor(timeInSeconds / 3600);
+  const minutes = Math.floor((timeInSeconds % 3600) / 60);
+  const seconds = Math.floor(timeInSeconds % 60);
+  const milliseconds = Math.round((timeInSeconds % 1) * 1000);
+  
+  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${milliseconds.toString().padStart(3, '0')}`;
+}
+
+/**
+ * Create WebVTT formatted content from transcription data
+ * 
+ * @param {Object} data - Transcription data
+ * @returns {string} - WebVTT formatted content
+ */
+function createVttFromTranscription(data) {
+  // Start with the WebVTT header
+  let content = 'WEBVTT\n\n';
+  
+  // If the data doesn't have segments, return a basic VTT
+  if (!data.segments || !Array.isArray(data.segments) || data.segments.length === 0) {
+    content += '00:00:00.000 --> 00:00:10.000\n';
+    content += data.text || 'No transcription available';
+    return content;
+  }
+  
+  // Process each segment
+  data.segments.forEach((segment, index) => {
+    const startTime = formatVttTimestamp(segment.start);
+    const endTime = formatVttTimestamp(segment.end);
+    
+    content += `${startTime} --> ${endTime}\n`;
+    
+    // Add speaker identification if available
+    if (segment.speaker) {
+      content += `<v ${segment.speaker}>${segment.text}</v>\n\n`;
+    } else {
+      content += `${segment.text}\n\n`;
+    }
+  });
+  
+  return content;
 }
 
 /**
@@ -78,12 +129,24 @@ export async function saveTranscription(data, outputPath, format = 'json', filen
   let fullFilename;
   let content;
     // Handle different output formats
-  switch (format.toLowerCase()) {
-    case 'json':
+  switch (format.toLowerCase()) {    case 'json':
       fullFilename = `${baseFilename}.json`;
       
       // If the data is already a string, try to parse it
       content = typeof data === 'string' ? JSON.stringify(JSON.parse(data), null, 2) : JSON.stringify(data, null, 2);
+      break;
+      
+    case 'vtt':
+      fullFilename = `${baseFilename}.vtt`;
+      
+      // If the data is from Whisper API in VTT format, use it directly
+      if (typeof data === 'string' && data.trim().startsWith('WEBVTT')) {
+        content = data;
+      } else {
+        // Try to convert from JSON structure to VTT format
+        content = createVttFromTranscription(data);
+        logger.info('Created VTT transcript from JSON data');
+      }
       break;
       
     case 'txt':
@@ -152,10 +215,16 @@ export async function saveTranscription(data, outputPath, format = 'json', filen
   
   // Create the full file path and write the content
   const outputFilePath = path.join(outputPath, fullFilename);
-  
-  try {
+    try {
     fs.writeFileSync(outputFilePath, content);
-    logger.info(`Transcription saved to ${outputFilePath}`);
+    logger.info(`Transcription saved to ${outputFilePath}`);    // If this is a VTT file, try to automatically combine it with a Teams VTT file
+    if (format.toLowerCase() === 'vtt') {
+      const combinedVttPath = autoCombineVtt(outputFilePath);
+      if (combinedVttPath) {
+        logger.info(`🔊 Auto-combined VTT file created at: ${combinedVttPath}`);
+      }
+    }
+    
     return outputFilePath;
   } catch (error) {
     logger.error(`Failed to save transcription: ${error.message}`);

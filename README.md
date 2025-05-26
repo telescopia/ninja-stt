@@ -5,7 +5,9 @@ A Node.js script that uses various speech-to-text APIs to transcribe audio files
 ## Features
 
 - Transcribe MP3 (and other audio formats) using OpenAI's Whisper API
-- Configurable output formats (JSON, TXT)
+- Configurable output formats (JSON, TXT, VTT, RTF)
+- Speaker diarization support (for appropriate services)
+- VTT combining tool to merge transcription and speaker identification
 - Detailed logging
 - Error handling and reporting
 - Environment-based configuration
@@ -46,7 +48,54 @@ Update the `settings.json` file with your preferred configuration.
 ```json
 {
   "audioFilePath": "./samples/your-audio-file.mp3",
-  "outputFormat": "json"
+  "outputFormat": "vtt"
+```
+
+3. **Run the transcription:**
+
+```bash
+npm start
+```
+
+## VTT Combiner Tool
+
+The tool includes utilities to combine VTT files from different sources. This is particularly useful when you have:
+
+- One VTT file with accurate transcription (e.g., from Whisper)
+- Another VTT file with speaker identification (e.g., from Microsoft Teams)
+
+### Automatic VTT Combining
+
+The simplest way to use the VTT combiner is through the automatic process:
+
+1. Place your MS Teams VTT files in the `teams_vtt` folder
+2. Run your transcription with VTT output format
+3. The tool will automatically find the best matching Teams VTT file and combine them
+
+When a VTT file is generated, the system will:
+- Look for matching VTT files in the `teams_vtt` folder
+- Combine them automatically
+- Save the result in `transcripts/combined` folder
+
+You can also process all existing VTT files at once:
+
+```bash
+npm run combine-vtt
+```
+
+### Manual VTT Combining
+
+If you need more control, you can also use the manual combiner:
+
+```bash
+node src/combine-vtt.js <transcript-vtt-file> <speaker-vtt-file> <output-file>
+```
+
+For example:
+
+```bash
+node src/combine-vtt.js ./transcripts/whisper_transcript.vtt ./teams_vtt/meeting_transcript.vtt ./transcripts/combined_transcript.vtt
+```
 }
 ```
 

@@ -1,11 +1,10 @@
 // config.js - Configuration settings for the speech-to-text service
 
-export default {
-  // Audio file path to transcribe (update this or override via settings.json)
+export default {  // Audio file path to transcribe (update this or override via settings.json)
   audioFilePath: './samples/audio-sample.mp3',
   // Output settings
   outputPath: './transcripts/',
-  outputFormat: 'json', // Options: 'json', 'docx', 'txt', 'rtf'
+  outputFormat: 'json', // Options: 'json', 'docx', 'txt', 'rtf', 'vtt'
   
   // Service provider to use for speech-to-text ('openai', 'anthropic', or 'speechtext')
   serviceProvider: 'openai',

@@ -27,12 +27,14 @@ export async function transcribeAudio(audioFilePath, options = {}) {
   
   try {
     logger.info(`Starting transcription of file: ${audioFilePath}`);
-    
-    // Prepare form data
+      // Prepare form data
     const formData = new FormData();
     formData.append('file', fs.createReadStream(audioFilePath));
     formData.append('model', options.model || config.openai.model);
-    formData.append('response_format', options.responseFormat || config.openai.responseFormat);
+    
+    // Determine response format - allow overriding for VTT output
+    const responseFormat = options.responseFormat || config.openai.responseFormat;
+    formData.append('response_format', responseFormat);
     
     // Add optional parameters if provided
     if (options.language || config.openai.language) {
@@ -75,9 +77,7 @@ export async function transcribeAudio(audioFilePath, options = {}) {
       });
       throw new Error(`API request failed with status ${response.status}: ${errorData}`);
     }
-    
-    // Parse the response
-    const responseFormat = options.responseFormat || config.openai.responseFormat;
+      // Parse the response based on the response format
     let result;
     
     if (responseFormat === 'json' || responseFormat === 'verbose_json') {
