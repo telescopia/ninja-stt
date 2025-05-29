@@ -23,6 +23,9 @@ const LOG_LEVELS = {
 const configuredLevel = config.logging.logLevel || 'info';
 const CURRENT_LEVEL = LOG_LEVELS[configuredLevel];
 
+// Store custom log file name
+let customLogFileName = null;
+
 // Generate timestamp for log entries
 function getTimestamp() {
   return new Date().toISOString();
@@ -35,8 +38,16 @@ function formatMessage(level, message) {
 
 // Write to log file
 function writeToLogFile(message) {
-  const today = new Date().toISOString().split('T')[0];
-  const logFile = path.join(logDir, `${today}.log`);
+  let logFile;
+  
+  if (customLogFileName) {
+    // Use custom log file name if set
+    logFile = path.join(logDir, customLogFileName);
+  } else {
+    // Fall back to daily log file
+    const today = new Date().toISOString().split('T')[0];
+    logFile = path.join(logDir, `${today}.log`);
+  }
   
   fs.appendFileSync(logFile, message + '\n');
 }
@@ -68,5 +79,15 @@ export default {
   warn: (message, data = null) => log('warn', message, data),
   info: (message, data = null) => log('info', message, data),
   verbose: (message, data = null) => log('verbose', message, data),
-  debug: (message, data = null) => log('debug', message, data)
+  debug: (message, data = null) => log('debug', message, data),
+  
+  // Set custom log file name for this run
+  setLogFileName: (fileName) => {
+    customLogFileName = fileName;
+  },
+  
+  // Reset to default daily logging
+  resetLogFileName: () => {
+    customLogFileName = null;
+  }
 };

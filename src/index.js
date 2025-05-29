@@ -71,12 +71,23 @@ function loadSettings() {
 }
 
 /**
+ * Generate a safe filename from audio file name
+ */
+function generateLogFileName(audioFilePath) {
+  const baseName = path.basename(audioFilePath, path.extname(audioFilePath));
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-').split('T')[0] + '_' + 
+                   new Date().toISOString().replace(/[:.]/g, '-').split('T')[1].split('-')[0];
+  const safeBaseName = baseName.replace(/[^a-zA-Z0-9\-_\[\]]/g, '_');
+  return `${safeBaseName}_${timestamp}.log`;
+}
+
+/**
  * Main function to transcribe audio file
  */
 async function main() {
+  const startTime = Date.now();
+  
   try {
-    logger.info('Starting speech-to-text transcription process');
-    
     // Parse command line arguments
     const args = parseCommandLineArgs();
     
@@ -92,9 +103,20 @@ async function main() {
     const audioFilePath = path.resolve(__dirname, '..', config.audioFilePath);
     
     if (!fs.existsSync(audioFilePath)) {
-      logger.error(`Audio file not found: ${audioFilePath}`);
+      console.error(`Audio file not found: ${audioFilePath}`);
       process.exit(1);
     }
+    
+    // Set up custom log file for this run
+    const logFileName = generateLogFileName(audioFilePath);
+    logger.setLogFileName(logFileName);
+    
+    logger.info('='.repeat(80));
+    logger.info('Starting speech-to-text transcription process');
+    logger.info(`Audio file: ${path.basename(audioFilePath)}`);
+    logger.info(`Log file: ${logFileName}`);
+    logger.info(`Start time: ${new Date().toISOString()}`);
+    logger.info('='.repeat(80));
     
     logger.info(`Processing audio file: ${audioFilePath}`);
       // Select API service based on serviceProvider setting
@@ -102,6 +124,7 @@ async function main() {
     logger.info(`Using ${serviceProvider} as the speech-to-text service provider`);
     
     let transcription;
+    const transcriptionStartTime = Date.now();
     
     if (serviceProvider === 'speechtext') {
       // Options for SpeechText.AI transcription
@@ -139,11 +162,15 @@ async function main() {
       transcription = await transcribeWithWhisper(audioFilePath, options);
     }
     
+    const transcriptionTime = Date.now() - transcriptionStartTime;
+    logger.info(`Transcription completed in ${(transcriptionTime / 1000).toFixed(2)} seconds`);
+    
     // Generate a base filename from the input file
     const inputFileName = path.basename(audioFilePath, path.extname(audioFilePath));
     const outputPath = path.resolve(__dirname, '..', config.outputPath);
     
     // Save the transcription in the specified format
+    const saveStartTime = Date.now();
     const savedFilePath = await saveTranscription(
       transcription,
       outputPath,
@@ -151,12 +178,28 @@ async function main() {
       `${inputFileName}_transcript`
     );
     
+    const saveTime = Date.now() - saveStartTime;
+    const totalTime = Date.now() - startTime;
+    
+    logger.info(`File save completed in ${(saveTime / 1000).toFixed(2)} seconds`);
+    logger.info('='.repeat(80));
     logger.info(`Transcription process completed successfully`);
     logger.info(`Output saved to: ${savedFilePath}`);
+    logger.info(`Total processing time: ${(totalTime / 1000).toFixed(2)} seconds`);
+    logger.info(`End time: ${new Date().toISOString()}`);
+    logger.info('='.repeat(80));
     
   } catch (error) {
+    const totalTime = Date.now() - startTime;
+    logger.error('='.repeat(80));
     logger.error(`Transcription process failed: ${error.message}`);
+    logger.error(`Total time before failure: ${(totalTime / 1000).toFixed(2)} seconds`);
+    logger.error(`End time: ${new Date().toISOString()}`);
+    logger.error('='.repeat(80));
     process.exit(1);
+  } finally {
+    // Reset logger to default behavior for any subsequent operations
+    logger.resetLogFileName();
   }
 }
 

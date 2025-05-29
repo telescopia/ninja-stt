@@ -138,6 +138,34 @@ This tool currently supports the following speech-to-text services:
 - **OpenAI Whisper API**: High-quality transcription with good multilingual support
 - **SpeechText.AI API**: Speaker diarization and detailed word-level timing
 
+### Batch Processing
+
+To process multiple audio files in one go:
+
+```bash
+# Using the npm script
+npm run batch
+
+# Or directly with PowerShell
+./batch-transcribe.ps1
+```
+
+The batch processor will:
+1. Find all audio files in the `samples` folder
+2. Check for matching VTT files in `teams_vtt` folder
+3. Process each file that hasn't been transcribed yet
+4. Automatically combine with speaker information when available
+
+### VTT Combining
+
+To combine existing VTT transcripts with speaker information:
+
+```bash
+npm run combine-vtt
+```
+
+This will search for VTT files in the `transcripts` folder and attempt to combine them with speaker information from matching files in the `teams_vtt` folder. Combined files are saved to `transcripts/combined/`.
+
 ### Planned Services
 - Google Cloud Speech-to-Text
 - Amazon Transcribe

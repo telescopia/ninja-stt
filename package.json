@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node src/index.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "combine-vtt": "node src/process-all-vtt.js"
+    "combine-vtt": "node src/process-all-vtt.js",
+    "batch": "powershell -File ./batch-transcribe.ps1"
   },
   "keywords": [
     "speech-to-text",
