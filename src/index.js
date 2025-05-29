@@ -18,6 +18,21 @@ dotenv.config();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
+ * Parse command line arguments
+ * 
+ * @returns {Object} - Parsed command line arguments
+ */
+function parseCommandLineArgs() {
+  const args = {};
+  process.argv.forEach((arg, index, array) => {
+    if ((arg === '-f' || arg === '--file') && array[index + 1]) {
+      args.audioFile = array[index + 1];
+    }
+  });
+  return args;
+}
+
+/**
  * Load user settings and merge with default configuration
  * 
  * @returns {Object} - Merged configuration
@@ -62,8 +77,16 @@ async function main() {
   try {
     logger.info('Starting speech-to-text transcription process');
     
+    // Parse command line arguments
+    const args = parseCommandLineArgs();
+    
     // Load settings
     const config = loadSettings();
+    
+    // Override audio file path with command line argument if provided
+    if (args.audioFile) {
+      config.audioFilePath = args.audioFile;
+    }
     
     // Validate audio file path
     const audioFilePath = path.resolve(__dirname, '..', config.audioFilePath);

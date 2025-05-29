@@ -18,6 +18,7 @@ samples/
 *.m4a
 *.ogg
 *.flac
+*.m4a
 
 # IDE specific files
 .vscode/
@@ -41,3 +42,6 @@ Thumbs.db
 # IDE files
 .vscode/
 .idea/
+
+# Teams vtt files
+teams_vtt/

@@ -1,6 +1,6 @@
-{  "audioFilePath": "./samples/output.m4a",
+{  "audioFilePath": "./samples/sample-meeting-recording.mp3",
   "outputFormat": "vtt", 
-  "serviceProvider": "openai",  "openai": {
+  "serviceProvider": "openai","openai": {
     "model": "whisper-1", 
     "language": "ru",
     "responseFormat": "vtt"
