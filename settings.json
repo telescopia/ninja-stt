@@ -1,11 +1,11 @@
-{  "audioFilePath": "./samples/sample-meeting-recording-compressed.mp3",
+{  "audioFilePath": "./samples/compressed/sample-meeting-recording-compressed.mp3",
   "outputFormat": "vtt", 
-  "serviceProvider": "openai","openai": {
+  "serviceProvider": "openai",  "openai": {
     "model": "whisper-1", 
-    "language": "ru",
+    "language": null,
     "responseFormat": "vtt"
-  },"speechtext": {
-    "language": "ru-RU",
+  },  "speechtext": {
+    "language": "en-US",
     "enableSpeakerDiarization": true,
     "enableWordDetails": true
   }

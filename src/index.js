@@ -28,6 +28,9 @@ function parseCommandLineArgs() {
     if ((arg === '-f' || arg === '--file') && array[index + 1]) {
       args.audioFile = array[index + 1];
     }
+    if ((arg === '-l' || arg === '--language') && array[index + 1]) {
+      args.language = array[index + 1];
+    }
   });
   return args;
 }
@@ -93,10 +96,29 @@ async function main() {
     
     // Load settings
     const config = loadSettings();
-    
-    // Override audio file path with command line argument if provided
+      // Override audio file path with command line argument if provided
     if (args.audioFile) {
       config.audioFilePath = args.audioFile;
+    }
+    
+    // Override language with command line argument if provided
+    if (args.language) {
+      if (config.openai) {
+        config.openai.language = args.language;
+      }
+      if (config.speechtext) {
+        // Convert simple language codes to BCP-47 format for SpeechText
+        const languageMap = {
+          'en': 'en-US',
+          'ru': 'ru-RU',
+          'es': 'es-ES',
+          'fr': 'fr-FR',
+          'de': 'de-DE',
+          'zh': 'zh-CN'
+        };
+        config.speechtext.language = languageMap[args.language] || args.language;
+      }
+      logger.info(`Language override: ${args.language}`);
     }
     
     // Validate audio file path
