@@ -1,5 +1,5 @@
 # PowerShell script to compress all audio files in the samples folder
-# Compresses to mono 32kbps audio which is optimized for speech
+# Compresses to mono 64kbps audio which is optimized for speech
 
 # Use absolute paths to ensure correct folder locations
 $rootDir = "C:\Dev\Ninjas - STT"
@@ -46,9 +46,9 @@ foreach ($file in $audioFiles) {
         Write-Host "  Input file verified: $inputFilePath" -ForegroundColor DarkGray
           # Use double quotes to handle special characters in FFmpeg
         $quotedInputPath = "`"$inputFilePath`""
-        $quotedOutputPath = "`"$outputPath`""        # Run ffmpeg to compress the file to mono 32kbps with 16kHz sample rate
+        $quotedOutputPath = "`"$outputPath`""        # Run ffmpeg to compress the file to mono 64kbps with 16kHz sample rate
         # Using direct execution with proper quoting
-        $ffmpegCommand = "ffmpeg -i $quotedInputPath -ac 1 -ar 16000 -b:a 32k -y $quotedOutputPath"
+        $ffmpegCommand = "ffmpeg -i $quotedInputPath -ac 1 -ar 16000 -b:a 64k -y $quotedOutputPath"
         Write-Host "  Running: $ffmpegCommand" -ForegroundColor DarkGray
         Invoke-Expression $ffmpegCommand
         

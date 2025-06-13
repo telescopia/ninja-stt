@@ -45,3 +45,6 @@ Thumbs.db
 
 # Teams vtt files
 teams_vtt/
+
+# Back up settings
+backup_settings/
