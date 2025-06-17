@@ -31,6 +31,9 @@ function parseCommandLineArgs() {
     if ((arg === '-l' || arg === '--language') && array[index + 1]) {
       args.language = array[index + 1];
     }
+    if (arg === '--auto') {
+      args.auto = true;
+    }
   });
   return args;
 }
@@ -85,6 +88,54 @@ function generateLogFileName(audioFilePath) {
 }
 
 /**
+ * Auto-detect the most recent audio file in samples/compressed folder
+ * 
+ * @returns {string|null} - Path to the most recent audio file or null if none found
+ */
+function autoDetectCompressedFile() {
+  const compressedDir = path.resolve(__dirname, '..', 'samples', 'compressed');
+  
+  if (!fs.existsSync(compressedDir)) {
+    logger.info('Auto-detection: samples/compressed folder not found');
+    return null;
+  }
+  
+  // Supported audio file extensions
+  const audioExtensions = ['.mp3', '.m4a', '.wav', '.mp4', '.webm', '.ogg', '.flac'];
+  
+  try {
+    const files = fs.readdirSync(compressedDir)
+      .filter(file => {
+        const ext = path.extname(file).toLowerCase();
+        return audioExtensions.includes(ext);
+      })
+      .map(file => {
+        const filePath = path.join(compressedDir, file);
+        const stats = fs.statSync(filePath);
+        return {
+          name: file,
+          path: filePath,
+          mtime: stats.mtime
+        };
+      })
+      .sort((a, b) => b.mtime - a.mtime); // Sort by modification time, newest first
+    
+    if (files.length === 0) {
+      logger.info('Auto-detection: No audio files found in samples/compressed');
+      return null;
+    }
+    
+    const selectedFile = files[0];
+    logger.info(`Auto-detection: Found ${files.length} audio file(s), selecting most recent: ${selectedFile.name}`);
+    
+    return path.relative(path.resolve(__dirname, '..'), selectedFile.path);
+  } catch (error) {
+    logger.error(`Auto-detection failed: ${error.message}`);
+    return null;
+  }
+}
+
+/**
  * Main function to transcribe audio file
  */
 async function main() {
@@ -95,10 +146,19 @@ async function main() {
     const args = parseCommandLineArgs();
     
     // Load settings
-    const config = loadSettings();
-      // Override audio file path with command line argument if provided
+    const config = loadSettings();    // Override audio file path with command line argument if provided
     if (args.audioFile) {
       config.audioFilePath = args.audioFile;
+    } else if (args.auto) {
+      // Auto-detect the most recent audio file if --auto flag is set
+      const detectedFile = autoDetectCompressedFile();
+      if (detectedFile) {
+        config.audioFilePath = detectedFile;
+        logger.info(`Auto-mode: Using detected file: ${detectedFile}`);
+      } else {
+        logger.error('Auto-mode: No audio files found in samples/compressed folder');
+        process.exit(1);
+      }
     }
     
     // Override language with command line argument if provided
