@@ -2,7 +2,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import fetch from 'node-fetch';
+import axios from 'axios';
 import FormData from 'form-data';
 import logger from './logger.js';
 import config from './config.js';
@@ -26,8 +26,7 @@ export async function transcribeAudio(audioFilePath, options = {}) {
   }
   
   try {
-    logger.info(`Starting transcription of file: ${audioFilePath}`);
-      // Prepare form data
+    logger.info(`Starting transcription of file: ${audioFilePath}`);    // Prepare form data
     const formData = new FormData();
     formData.append('file', fs.createReadStream(audioFilePath));
     formData.append('model', options.model || config.openai.model);
@@ -57,34 +56,21 @@ export async function transcribeAudio(audioFilePath, options = {}) {
       responseFormat: options.responseFormat || config.openai.responseFormat,
       fileSize: fs.statSync(audioFilePath).size
     });
+      logger.info('Uploading to OpenAI Whisper API...');
     
-    // Make the API request
-    const response = await fetch(config.openai.apiEndpoint, {
-      method: 'POST',
+    // Make the API request using axios (same as working test script)
+    const response = await axios.post(config.openai.apiEndpoint, formData, {
       headers: {
-        'Authorization': `Bearer ${apiKey}`
+        'Authorization': `Bearer ${apiKey}`,
+        ...formData.getHeaders()
       },
-      body: formData
+      timeout: 300000, // 5 minute timeout
+      maxContentLength: Infinity,
+      maxBodyLength: Infinity
     });
     
-    // Handle non-200 responses
-    if (!response.ok) {
-      const errorData = await response.text();
-      logger.error('API request failed', {
-        statusCode: response.status,
-        statusText: response.statusText,
-        errorData
-      });
-      throw new Error(`API request failed with status ${response.status}: ${errorData}`);
-    }
-      // Parse the response based on the response format
-    let result;
-    
-    if (responseFormat === 'json' || responseFormat === 'verbose_json') {
-      result = await response.json();
-    } else {
-      result = await response.text();
-    }
+    // Parse the response based on the response format
+    let result = response.data;
     
     logger.info('Transcription completed successfully');
     logger.debug('Received transcription data', { responseFormat });
