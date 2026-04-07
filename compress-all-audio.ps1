@@ -1,6 +1,9 @@
 # PowerShell script to compress all audio files in the samples folder
 # Compresses to mono 64kbps audio which is optimized for speech
 
+# Refresh PATH to pick up any recent installs (e.g. ffmpeg via winget)
+$env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
+
 # Use absolute paths to ensure correct folder locations
 $rootDir = "C:\Dev\Ninjas - STT"
 Set-Location $rootDir
@@ -44,13 +47,8 @@ foreach ($file in $audioFiles) {
         }
         
         Write-Host "  Input file verified: $inputFilePath" -ForegroundColor DarkGray
-          # Use double quotes to handle special characters in FFmpeg
-        $quotedInputPath = "`"$inputFilePath`""
-        $quotedOutputPath = "`"$outputPath`""        # Run ffmpeg to compress the file to mono 64kbps with 16kHz sample rate
-        # Using direct execution with proper quoting
-        $ffmpegCommand = "ffmpeg -i $quotedInputPath -ac 1 -ar 16000 -b:a 64k -y $quotedOutputPath"
-        Write-Host "  Running: $ffmpegCommand" -ForegroundColor DarkGray
-        Invoke-Expression $ffmpegCommand
+        Write-Host "  Running: ffmpeg -i `"$inputFilePath`" -ac 1 -ar 16000 -b:a 32k -y `"$outputPath`"" -ForegroundColor DarkGray
+        & ffmpeg -i $inputFilePath -ac 1 -ar 16000 -b:a 32k -y $outputPath
         
         # Check if compression was successful by testing that output file exists and has content
         if (Test-Path -LiteralPath $outputPath) {

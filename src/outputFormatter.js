@@ -6,6 +6,27 @@ import logger from './logger.js';
 import autoCombineVtt from './autoVttCombiner.js';
 
 /**
+ * Extract plain text from VTT content, stripping headers, timestamps, and tags
+ * 
+ * @param {string} vttContent - Raw VTT string
+ * @returns {string} - Plain text transcript
+ */
+function extractTextFromVtt(vttContent) {
+  return vttContent
+    .split('\n')
+    .filter(line => {
+      const trimmed = line.trim();
+      if (!trimmed) return false;
+      if (trimmed === 'WEBVTT') return false;
+      if (trimmed.includes(' --> ')) return false;
+      return true;
+    })
+    .map(line => line.replace(/<[^>]+>/g, '').trim())
+    .filter(line => line.length > 0)
+    .join('\n');
+}
+
+/**
  * Format time in seconds to a readable timestamp (HH:MM:SS)
  * 
  * @param {number} timeInSeconds - Time in seconds
@@ -217,11 +238,19 @@ export async function saveTranscription(data, outputPath, format = 'json', filen
   const outputFilePath = path.join(outputPath, fullFilename);
     try {
     fs.writeFileSync(outputFilePath, content);
-    logger.info(`Transcription saved to ${outputFilePath}`);    // If this is a VTT file, try to automatically combine it with a Teams VTT file
+    logger.info(`Transcription saved to ${outputFilePath}`);
+
     if (format.toLowerCase() === 'vtt') {
+      // Save a plain text version alongside the VTT
+      const txtFilePath = path.join(outputPath, `${baseFilename}.txt`);
+      const plainText = extractTextFromVtt(content);
+      fs.writeFileSync(txtFilePath, plainText);
+      logger.info(`Plain text transcript saved to ${txtFilePath}`);
+
+      // Try to automatically combine with a Teams VTT file
       const combinedVttPath = autoCombineVtt(outputFilePath);
       if (combinedVttPath) {
-        logger.info(`🔊 Auto-combined VTT file created at: ${combinedVttPath}`);
+        logger.info(`Auto-combined VTT file created at: ${combinedVttPath}`);
       }
     }
     
