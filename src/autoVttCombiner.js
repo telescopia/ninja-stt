@@ -15,6 +15,36 @@ const TRANSCRIPTS_FOLDER = '../transcripts';
 const COMBINED_FOLDER = '../transcripts/combined';
 
 /**
+ * Extract plain text from VTT content, preserving speaker names.
+ * Only prints the speaker name when it changes from the previous line.
+ */
+function extractTextFromVtt(vttContent) {
+  const lines = vttContent.split('\n');
+  const result = [];
+  let lastSpeaker = null;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed === 'WEBVTT' || trimmed.includes(' --> ')) continue;
+
+    const speakerMatch = trimmed.match(/^<v\s+([^>]+)>/);
+    const speaker = speakerMatch ? speakerMatch[1] : null;
+    const text = trimmed.replace(/<[^>]+>/g, '').trim();
+    if (!text) continue;
+
+    if (speaker && speaker !== lastSpeaker) {
+      if (result.length > 0) result.push('');
+      result.push(`${speaker}:`);
+      lastSpeaker = speaker;
+    }
+
+    result.push(text);
+  }
+
+  return result.join('\n');
+}
+
+/**
  * Find the best matching Teams VTT file for a given transcript filename
  * 
  * @param {string} transcriptFilename - The name of the transcript file
@@ -114,6 +144,12 @@ function autoCombineVtt(transcriptPath) {
     
     if (success) {
       logger.info(`Successfully auto-combined VTT files. Output: ${combinedPath}`);
+
+      const txtPath = path.join(combinedFolder, `${baseName}_combined.txt`);
+      const vttContent = fs.readFileSync(combinedPath, 'utf8');
+      fs.writeFileSync(txtPath, extractTextFromVtt(vttContent));
+      logger.info(`Plain text combined transcript saved to ${txtPath}`);
+
       return combinedPath;
     } else {
       logger.warn('Failed to auto-combine VTT files');

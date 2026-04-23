@@ -6,24 +6,36 @@ import logger from './logger.js';
 import autoCombineVtt from './autoVttCombiner.js';
 
 /**
- * Extract plain text from VTT content, stripping headers, timestamps, and tags
+ * Extract plain text from VTT content, preserving speaker names.
+ * Only prints the speaker name when it changes from the previous line.
  * 
  * @param {string} vttContent - Raw VTT string
- * @returns {string} - Plain text transcript
+ * @returns {string} - Plain text transcript with speaker labels
  */
 function extractTextFromVtt(vttContent) {
-  return vttContent
-    .split('\n')
-    .filter(line => {
-      const trimmed = line.trim();
-      if (!trimmed) return false;
-      if (trimmed === 'WEBVTT') return false;
-      if (trimmed.includes(' --> ')) return false;
-      return true;
-    })
-    .map(line => line.replace(/<[^>]+>/g, '').trim())
-    .filter(line => line.length > 0)
-    .join('\n');
+  const lines = vttContent.split('\n');
+  const result = [];
+  let lastSpeaker = null;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed === 'WEBVTT' || trimmed.includes(' --> ')) continue;
+
+    const speakerMatch = trimmed.match(/^<v\s+([^>]+)>/);
+    const speaker = speakerMatch ? speakerMatch[1] : null;
+    const text = trimmed.replace(/<[^>]+>/g, '').trim();
+    if (!text) continue;
+
+    if (speaker && speaker !== lastSpeaker) {
+      if (result.length > 0) result.push('');
+      result.push(`${speaker}:`);
+      lastSpeaker = speaker;
+    }
+
+    result.push(text);
+  }
+
+  return result.join('\n');
 }
 
 /**
