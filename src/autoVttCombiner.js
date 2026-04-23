@@ -22,10 +22,17 @@ function extractTextFromVtt(vttContent) {
   const lines = vttContent.split('\n');
   const result = [];
   let lastSpeaker = null;
+  let currentTimestamp = null;
 
   for (const line of lines) {
     const trimmed = line.trim();
-    if (!trimmed || trimmed === 'WEBVTT' || trimmed.includes(' --> ')) continue;
+    if (!trimmed || trimmed === 'WEBVTT') continue;
+
+    const tsMatch = trimmed.match(/^(\d{2}:\d{2}(?::\d{2})?\.\d{3})\s*-->/);
+    if (tsMatch) {
+      currentTimestamp = tsMatch[1].replace(/\.\d{3}$/, '');
+      continue;
+    }
 
     const speakerMatch = trimmed.match(/^<v\s+([^>]+)>/);
     const speaker = speakerMatch ? speakerMatch[1] : null;
@@ -34,7 +41,8 @@ function extractTextFromVtt(vttContent) {
 
     if (speaker && speaker !== lastSpeaker) {
       if (result.length > 0) result.push('');
-      result.push(`${speaker}:`);
+      const ts = currentTimestamp ? ` [${currentTimestamp}]` : '';
+      result.push(`${speaker}${ts}:`);
       lastSpeaker = speaker;
     }
 
