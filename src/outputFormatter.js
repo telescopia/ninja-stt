@@ -17,6 +17,7 @@ function extractTextFromVtt(vttContent) {
   const result = [];
   let lastSpeaker = null;
   let currentTimestamp = null;
+  let newSegment = false;
 
   for (const line of lines) {
     const trimmed = line.trim();
@@ -25,6 +26,7 @@ function extractTextFromVtt(vttContent) {
     const tsMatch = trimmed.match(/^(\d{2}:\d{2}(?::\d{2})?\.\d{3})\s*-->/);
     if (tsMatch) {
       currentTimestamp = tsMatch[1].replace(/\.\d{3}$/, '');
+      newSegment = true;
       continue;
     }
 
@@ -38,6 +40,10 @@ function extractTextFromVtt(vttContent) {
       const ts = currentTimestamp ? ` [${currentTimestamp}]` : '';
       result.push(`${speaker}${ts}:`);
       lastSpeaker = speaker;
+      newSegment = false;
+    } else if (newSegment && !speaker && result.length > 0) {
+      result.push('');
+      newSegment = false;
     }
 
     result.push(text);
