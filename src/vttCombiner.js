@@ -106,7 +106,35 @@ function parseVttFile(filePath) {
 }
 
 /**
- * Combine two VTT files, using transcript from one and speaker information from the other
+ * Find the speaker active at a given time by checking speaker segment ranges.
+ * Falls back to the nearest speaker segment if no exact match.
+ */
+function findSpeakerAtTime(speakerData, time) {
+  for (const segment of speakerData) {
+    if (time >= segment.startTime && time <= segment.endTime) {
+      return segment.speaker;
+    }
+  }
+
+  let closest = null;
+  let minDistance = Infinity;
+  for (const segment of speakerData) {
+    const dist = Math.min(
+      Math.abs(time - segment.startTime),
+      Math.abs(time - segment.endTime)
+    );
+    if (dist < minDistance) {
+      minDistance = dist;
+      closest = segment.speaker;
+    }
+  }
+  return closest;
+}
+
+/**
+ * Combine two VTT files, using transcript from one and speaker information from the other.
+ * Each transcript segment is independently matched to a speaker using the segment's
+ * end time, which avoids misattribution at speaker boundaries.
  * 
  * @param {string} transcriptVttPath - Path to VTT file with accurate transcription
  * @param {string} speakerVttPath - Path to VTT file with speaker identification
@@ -125,61 +153,18 @@ export function combineVttFiles(transcriptVttPath, speakerVttPath, outputVttPath
     
     logger.info(`Found ${transcriptData.length} segments in transcript VTT and ${speakerData.length} segments in speaker VTT`);
     
-    // Create a merged timeline by combining both timestamps
-    const timeline = [];
-    
-    // Add transcript data with source=0
-    transcriptData.forEach((item, index) => {
-      timeline.push({
-        startTime: item.startTime,
-        endTime: item.endTime,
-        source: 0, // 0 = transcript source
-        index
-      });
-    });
-    
-    // Add speaker data with source=1
-    speakerData.forEach((item, index) => {
-      timeline.push({
-        startTime: item.startTime,
-        endTime: item.endTime,
-        source: 1, // 1 = speaker source
-        index
-      });
-    });
-    
-    // Sort by start time
-    timeline.sort((a, b) => a.startTime - b.startTime);
-    
-    // Now combine the data
     const combined = [];
-    let currentText = '';
-    let currentSpeaker = null;
-    
-    timeline.forEach(timepoint => {
-      if (timepoint.source === 1) {
-        // This is a speaker timepoint
-        currentSpeaker = speakerData[timepoint.index].speaker;
-      } else {
-        // This is a transcript timepoint
-        const transcript = transcriptData[timepoint.index];
-        currentText += (currentText ? ' ' : '') + transcript.text;
-        
-        // If we have both speaker and text, add to combined output
-        if (currentSpeaker && currentText) {
-          combined.push({
-            startTimecode: transcript.startTimecode,
-            endTimecode: transcript.endTimecode,
-            speaker: currentSpeaker,
-            text: currentText
-          });
-          
-          // Reset for next segment
-          currentText = '';
-          currentSpeaker = null;
-        }
-      }
-    });
+
+    for (const transcript of transcriptData) {
+      const speaker = findSpeakerAtTime(speakerData, transcript.endTime) || 'Unknown';
+
+      combined.push({
+        startTimecode: transcript.startTimecode,
+        endTimecode: transcript.endTimecode,
+        speaker,
+        text: transcript.text
+      });
+    }
     
     // Write the combined VTT file
     let outputContent = 'WEBVTT\n\n';
