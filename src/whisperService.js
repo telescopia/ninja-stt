@@ -24,60 +24,78 @@ export async function transcribeAudio(audioFilePath, options = {}) {
   if (!fs.existsSync(audioFilePath)) {
     throw new Error(`Audio file not found at path: ${audioFilePath}`);
   }
-  
-  try {
-    logger.info(`Starting transcription of file: ${audioFilePath}`);    // Prepare form data
-    const formData = new FormData();
-    formData.append('file', fs.createReadStream(audioFilePath));
-    formData.append('model', options.model || config.openai.model);
-    
-    // Determine response format - allow overriding for VTT output
-    const responseFormat = options.responseFormat || config.openai.responseFormat;
-    formData.append('response_format', responseFormat);
-    
-    // Add optional parameters if provided
-    if (options.language || config.openai.language) {
-      formData.append('language', options.language || config.openai.language);
-    }
-    
-    if (options.prompt || config.openai.prompt) {
-      formData.append('prompt', options.prompt || config.openai.prompt);
-    }
-    
-    if (options.temperature !== undefined || config.openai.temperature !== undefined) {
-      formData.append('temperature', options.temperature !== undefined ? 
-        options.temperature : config.openai.temperature);
-    }
-    
-    // Log the API request (excluding sensitive data)
-    logger.debug('Making API request to OpenAI Whisper', {
-      endpoint: config.openai.apiEndpoint,
-      model: options.model || config.openai.model,
-      responseFormat: options.responseFormat || config.openai.responseFormat,
-      fileSize: fs.statSync(audioFilePath).size
-    });
+
+  const maxRetries = 3;
+  const retryableStatuses = [500, 502, 503, 429];
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      logger.info(`Starting transcription of file: ${audioFilePath}${attempt > 1 ? ` (attempt ${attempt}/${maxRetries})` : ''}`);
+
+      const formData = new FormData();
+      formData.append('file', fs.createReadStream(audioFilePath));
+      formData.append('model', options.model || config.openai.model);
+      
+      const responseFormat = options.responseFormat || config.openai.responseFormat;
+      formData.append('response_format', responseFormat);
+      
+      if (options.language || config.openai.language) {
+        formData.append('language', options.language || config.openai.language);
+      }
+      
+      if (options.prompt || config.openai.prompt) {
+        formData.append('prompt', options.prompt || config.openai.prompt);
+      }
+      
+      if (options.temperature !== undefined || config.openai.temperature !== undefined) {
+        formData.append('temperature', options.temperature !== undefined ? 
+          options.temperature : config.openai.temperature);
+      }
+      
+      logger.debug('Making API request to OpenAI Whisper', {
+        endpoint: config.openai.apiEndpoint,
+        model: options.model || config.openai.model,
+        responseFormat: options.responseFormat || config.openai.responseFormat,
+        fileSize: fs.statSync(audioFilePath).size
+      });
+
       logger.info('Uploading to OpenAI Whisper API...');
-    
-    // Make the API request using axios (same as working test script)
-    const response = await axios.post(config.openai.apiEndpoint, formData, {
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        ...formData.getHeaders()
-      },
-      timeout: 300000, // 5 minute timeout
-      maxContentLength: Infinity,
-      maxBodyLength: Infinity
-    });
-    
-    // Parse the response based on the response format
-    let result = response.data;
-    
-    logger.info('Transcription completed successfully');
-    logger.debug('Received transcription data', { responseFormat });
-    
-    return result;
-  } catch (error) {
-    logger.error(`Transcription failed: ${error.message}`);
-    throw error;
+      
+      const response = await axios.post(config.openai.apiEndpoint, formData, {
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          ...formData.getHeaders()
+        },
+        timeout: 300000,
+        maxContentLength: Infinity,
+        maxBodyLength: Infinity
+      });
+      
+      logger.info('Transcription completed successfully');
+      logger.debug('Received transcription data', { responseFormat });
+      
+      return response.data;
+    } catch (error) {
+      const status = error.response?.status;
+
+      if (error.response) {
+        logger.error(`Transcription failed: HTTP ${status} - ${error.response.statusText}`);
+        logger.error(`Response data: ${JSON.stringify(error.response.data)}`);
+      } else if (error.code) {
+        logger.error(`Transcription failed: ${error.code} - ${error.message}`);
+      } else {
+        logger.error(`Transcription failed: ${error.message}`);
+      }
+
+      const isRetryable = retryableStatuses.includes(status) || error.code === 'ECONNRESET' || error.code === 'ETIMEDOUT';
+
+      if (isRetryable && attempt < maxRetries) {
+        const waitSec = attempt * 15;
+        logger.info(`Retryable error, waiting ${waitSec}s before attempt ${attempt + 1}/${maxRetries}...`);
+        await new Promise(resolve => setTimeout(resolve, waitSec * 1000));
+      } else {
+        throw error;
+      }
+    }
   }
 }
