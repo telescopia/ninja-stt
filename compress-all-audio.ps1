@@ -4,8 +4,8 @@
 # Refresh PATH to pick up any recent installs (e.g. ffmpeg via winget)
 $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
 
-# Use absolute paths to ensure correct folder locations
-$rootDir = "C:\Dev\Ninjas - STT"
+# Use the script's own directory as the project root (works regardless of install location)
+$rootDir = $PSScriptRoot
 Set-Location $rootDir
 
 # Create compressed folder if it doesn't exist

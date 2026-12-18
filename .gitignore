@@ -18,7 +18,9 @@ samples/
 *.m4a
 *.ogg
 *.flac
-*.m4a
+
+# Crash dumps
+*.stackdump
 
 # IDE specific files
 .vscode/
@@ -28,20 +30,6 @@ samples/
 # OS specific files
 .DS_Store
 Thumbs.db
-transcripts/
-
-# Audio samples (usually large files)
-samples/*.mp3
-samples/*.wav
-samples/*.flac
-
-# OS specific files
-.DS_Store
-Thumbs.db
-
-# IDE files
-.vscode/
-.idea/
 
 # Teams vtt files
 teams_vtt/

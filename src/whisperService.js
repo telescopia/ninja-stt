@@ -159,7 +159,7 @@ async function transcribeSingleFile(audioFilePath, options, apiKey, label = '') 
       }
 
       const isRetryable = RETRYABLE_STATUSES.includes(status) ||
-        error.code === 'ECONNRESET' || error.code === 'ETIMEDOUT';
+        error.code === 'ECONNRESET' || error.code === 'ETIMEDOUT' || error.code === 'ECONNABORTED';
 
       if (isRetryable && attempt < MAX_RETRIES) {
         const waitSec = attempt * 15;

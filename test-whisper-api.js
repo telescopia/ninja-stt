@@ -2,15 +2,23 @@ import fs from "fs";
 import axios from "axios";
 import FormData from "form-data";
 import path from "path";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 // Configuration
-const API_KEY = process.env.OPENAI_API_KEY || "REDACTED-ROTATED-API-KEY";
+const API_KEY = process.env.OPENAI_API_KEY;
 const AUDIO_FILE = process.argv[2] || "samples/compressed/sample-meeting-recording-compressed.mp3";
+
+if (!API_KEY) {
+    console.error("❌ OPENAI_API_KEY is not set in the environment. Set it in your .env file or shell before running this script.");
+    process.exit(1);
+}
 
 console.log("🔧 OpenAI Whisper API Test Script");
 console.log("==================================");
 console.log(`📁 Audio file: ${AUDIO_FILE}`);
-console.log(`🔑 API key: ${API_KEY ? `${API_KEY.substring(0, 10)}...` : 'NOT SET'}`);
+console.log(`🔑 API key: SET`);
 console.log("");
 
 async function testWhisperAPI() {
